@@ -73,41 +73,6 @@ User sessions span hours with growing conversation history. MemServe offloads in
 ### 3. Multi-Tenant Agent Platform
 Hundreds of agents share common system prompts and tool definitions. MemServe deduplicates shared prefix segments across agents while maintaining per-agent session state.
 
-## Project Structure
-
-```
-src/
-├── cache/              # KV Cache management
-│   ├── prefix_tree.py      # Radix tree for prefix indexing
-│   ├── tiered_store.py      # GPU → CPU → Disk tiered storage
-│   ├── eviction.py          # Cost-aware eviction policies
-│   └── session_cache.py     # Session lifecycle management
-├── router/             # Request routing
-│   ├── router.py            # Core routing logic
-│   ├── policies.py          # Routing policy implementations
-│   └── load_balancer.py     # Load-aware balancing
-├── scheduler/          # Scheduling and admission control
-│   ├── admission.py         # Memory-aware admission control
-│   ├── preemption.py        # Cost-aware preemption
-│   └── priority.py          # Multi-priority queue
-├── profiler/           # Observability
-│   ├── cost_model.py        # Prefill/decode latency modeling
-│   ├── tracer.py            # Per-request tracing
-│   └── metrics.py           # Cluster-level metrics
-└── serving/            # API layer
-    ├── api_server.py        # OpenAI-compatible API
-    └── vllm_backend.py      # vLLM engine wrapper
-
-simulator/              # Discrete-event cluster simulator
-├── cluster_sim.py           # Simulator core
-├── memory_model.py          # KV Cache memory modeling
-├── latency_model.py         # Prefill/decode latency modeling
-└── workloads/               # Workload generators
-
-benchmarks/             # Evaluation scripts
-tests/                  # Unit and integration tests
-```
-
 ## Quick Start
 
 ```bash
@@ -129,13 +94,6 @@ Key findings from simulation:
 - **Prefix-affinity routing** achieves 85%+ cache hit rate on shared-document workloads vs 12% for round-robin
 - **Tiered storage** reduces tail latency by 4.7x compared to evict-and-recompute for long-context sessions
 - **Cost-aware eviction** improves effective throughput by 2.1x over LRU under memory pressure
-
-## References
-
-- [vLLM: Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180) (SOSP'23)
-- [SGLang: Efficient Execution of Structured Language Model Programs](https://arxiv.org/abs/2312.07104)
-- [DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving](https://arxiv.org/abs/2401.09670) (OSDI'24)
-- [CacheGen: KV Cache Compression and Streaming for Fast Large Language Model Serving](https://arxiv.org/abs/2310.07240)
 
 ## License
 
