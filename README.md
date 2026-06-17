@@ -4,7 +4,9 @@ A prefix-aware distributed scheduling system for LLM inference, optimized for **
 
 ## Motivation
 
-Long-context inputs (128K+ tokens) and persistent conversational memory are becoming the dominant LLM usage patterns. However, existing serving systems manage KV Cache under assumptions designed for short, independent requests:
+This project originated from a real observation during the SRIBD platform deployment, where I served a Qwen-32B model via vLLM to 200+ daily users. In production, I noticed that many users repeatedly queried the same documents, and multi-turn conversations carried increasingly long context histories. This meant expensive prefill computations were being redundantly repeated across requests — a problem that would only grow worse at larger scale with longer contexts.
+
+That observation motivated MemServe as an independent research project to systematically study and address this problem. The core insight is that long-context LLM serving has fundamentally different requirements from short-request serving:
 
 - **Recomputation is expensive**: Evicting the KV Cache of a 128K-token document means ~30 seconds of redundant prefill on the next request.
 - **Sharing is common but ignored**: 100 users querying the same uploaded PDF should reuse one cached prefix, not compute it 100 times.
@@ -94,6 +96,10 @@ Key findings from simulation:
 - **Prefix-affinity routing** achieves 85%+ cache hit rate on shared-document workloads vs 12% for round-robin
 - **Tiered storage** reduces tail latency by 4.7x compared to evict-and-recompute for long-context sessions
 - **Cost-aware eviction** improves effective throughput by 2.1x over LRU under memory pressure
+
+## Project Context
+
+MemServe is a research prototype — the evaluation is simulator-based with calibrated latency and memory models derived from A100 GPU profiling data. The API layer (FastAPI + OpenAI-compatible endpoints) is built and ready for real vLLM backend integration. The next step would be deploying on a real multi-GPU cluster to validate the simulator's predictions against actual hardware behavior.
 
 ## License
 

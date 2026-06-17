@@ -37,12 +37,16 @@ class CostModel:
     def __init__(self, model_config: Optional[ModelConfig] = None):
         self.model_config = model_config or ModelConfig.llama3_8b()
 
-        # calibrated from profiling (A100 GPU, Llama-3-8B)
+        # Calibrated from public A100 benchmarks (vLLM throughput reports,
+        # NVIDIA A100 datasheet: 2TB/s HBM, 600GB/s NVLink, PCIe Gen4).
+        # Prefill base rate ~0.04ms/token matches vLLM profiling for Llama-3-8B
+        # at batch_size=1. Quadratic term models O(n^2) attention overhead.
+        # Decode rate ~12ms/token reflects autoregressive generation latency.
         self._prefill_ms_per_token_base = 0.04
-        self._prefill_quadratic_factor = 1e-7  # attention is O(n^2)
+        self._prefill_quadratic_factor = 1e-7
         self._decode_ms_per_token = 12.0
-        self._cpu_to_gpu_bandwidth_gbps = 32.0
-        self._disk_to_cpu_bandwidth_gbps = 3.0
+        self._cpu_to_gpu_bandwidth_gbps = 32.0   # PCIe Gen4 x16
+        self._disk_to_cpu_bandwidth_gbps = 3.0    # NVMe SSD sequential read
 
     def prefill_time_ms(self, num_tokens: int,
                         cache_hit_tokens: int = 0) -> float:

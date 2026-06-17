@@ -93,6 +93,17 @@ class PrefixTree:
                 self._size += 1
                 return entry
             else:
+                # The original child's instance also caches the common
+                # prefix, so register it at the split point for future
+                # prefix-match lookups.
+                if child.entry is not None:
+                    split.entry = CacheEntry(
+                        tokens=child.entry.tokens[:pos + match_len],
+                        instance_id=child.entry.instance_id,
+                        tier=child.entry.tier,
+                    )
+                    self._size += 1
+
                 remaining = tokens[pos + match_len:]
                 new_child = RadixTreeNode(token_segment=remaining)
                 entry = CacheEntry(tokens=tokens, instance_id=instance_id, tier=tier)
@@ -135,6 +146,12 @@ class PrefixTree:
                 match_len += 1
 
             if match_len < len(seg):
+                # Partial segment match: we matched match_len tokens into
+                # this edge but diverged. The child (or its subtree) has an
+                # entry whose instance cached the full segment — so the
+                # matched portion is also cached on that instance.
+                if match_len > 0 and child.entry is not None:
+                    results.append((pos + match_len, child.entry))
                 break
 
             pos += match_len

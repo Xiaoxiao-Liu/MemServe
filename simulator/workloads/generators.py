@@ -30,9 +30,12 @@ def generate_long_doc_qa(
     output_tokens: int = 256,
     seed: int = 42,
 ) -> list[SimRequest]:
-    """Scenario 1: Multiple users query the same uploaded documents.
+    """Scenario 1: Shared-document QA.
 
-    Each document has a long prefix that should be shared across questions.
+    Modeled after production observation: multiple users upload the same
+    document (e.g. policy PDF, technical spec) and ask different questions.
+    All questions for a document share the document tokens as a long prefix.
+    Without prefix-aware routing, each question triggers full prefill.
     """
     rng = random.Random(seed)
     requests: list[SimRequest] = []
@@ -71,7 +74,10 @@ def generate_multi_turn_chat(
 ) -> list[SimRequest]:
     """Scenario 2: Multi-turn conversations with growing context.
 
-    Each session has a system prompt + growing conversation history.
+    Modeled after production observation: users conduct multi-turn sessions
+    where each request carries the full conversation history as prefix.
+    Context grows by ~700 tokens/turn (user + assistant). Without session
+    affinity, each turn recomputes the entire history from scratch.
     """
     rng = random.Random(seed)
     requests: list[SimRequest] = []
@@ -110,10 +116,12 @@ def generate_multi_tenant_agent(
     output_tokens: int = 300,
     seed: int = 42,
 ) -> list[SimRequest]:
-    """Scenario 3: Multiple agents with shared system prompts.
+    """Scenario 3: Multi-tenant agent platform.
 
-    Agents share common prefix segments (framework instructions, tool defs)
-    but have per-agent customization.
+    Multiple agents share common system prompts and tool definitions
+    (the shared prefix) but have per-agent customization. This creates
+    partial prefix overlap across agents, stressing the eviction policy
+    under high concurrency and memory pressure.
     """
     rng = random.Random(seed)
     requests: list[SimRequest] = []

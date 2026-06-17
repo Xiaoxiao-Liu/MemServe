@@ -154,6 +154,7 @@ class ClusterSimulator:
             request_id=request.request_id,
             session_id=request.session_id,
             prompt_tokens=len(request.tokens),
+            created_at=self._current_time_ms,
         )
 
         # routing phase
