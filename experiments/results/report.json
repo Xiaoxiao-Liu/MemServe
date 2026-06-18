@@ -1,0 +1,58 @@
+{
+  "model": "/zhangbingquan/liuxiaoxiao/OR-Agents/model",
+  "data": "./data/data.xlsx",
+  "experiments": {
+    "exp1": {
+      "ttft_p50_no_cache_ms": 80.2,
+      "ttft_p50_with_cache_ms": 51.47,
+      "ttft_speedup": 1.56,
+      "ttft_reduction_pct": 35.8,
+      "wall_time_s": 831.2
+    },
+    "exp2": {
+      "by_turn_speedup": [
+        {
+          "turn": 0,
+          "no_cache_mean_ttft_ms": 82.77,
+          "with_cache_mean_ttft_ms": 54.54,
+          "speedup": 1.52
+        },
+        {
+          "turn": 1,
+          "no_cache_mean_ttft_ms": 82.96,
+          "with_cache_mean_ttft_ms": 53.34,
+          "speedup": 1.56
+        },
+        {
+          "turn": 2,
+          "no_cache_mean_ttft_ms": 85.01,
+          "with_cache_mean_ttft_ms": 53.1,
+          "speedup": 1.6
+        },
+        {
+          "turn": 3,
+          "no_cache_mean_ttft_ms": 110.09,
+          "with_cache_mean_ttft_ms": 61.66,
+          "speedup": 1.79
+        },
+        {
+          "turn": 4,
+          "no_cache_mean_ttft_ms": 140.63,
+          "with_cache_mean_ttft_ms": 56.7,
+          "speedup": 2.48
+        },
+        {
+          "turn": 5,
+          "no_cache_mean_ttft_ms": 152.17,
+          "with_cache_mean_ttft_ms": 52.91,
+          "speedup": 2.88
+        }
+      ],
+      "wall_time_s": 1060.7
+    },
+    "exp3": {
+      "error": "unsupported operand type(s) for +=: 'int' and 'list'"
+    }
+  },
+  "total_wall_time_s": 1924.6
+}

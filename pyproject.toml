@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "memserve"
-version = "0.1.0"
+version = "0.2.0"
 description = "Memory-Aware Distributed LLM Serving System"
 readme = "README.md"
 license = {text = "MIT"}
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.104.0",
     "uvicorn>=0.24.0",
@@ -16,11 +16,19 @@ dependencies = [
     "numpy>=1.24.0",
     "pydantic>=2.0.0",
     "matplotlib>=3.7.0",
+    # Dataset loading (real experiments)
+    "pandas>=2.0.0",
+    "openpyxl>=3.1.0",
 ]
 
 [project.optional-dependencies]
+# Real GPU experiments: pip install -e .[serving]
+# Pin to CUDA 12.x stack (driver CUDA 12.7 / A800). vLLM>=0.9 pulls torch+cu130
+# which requires a newer NVIDIA driver than 565.x.
 serving = [
-    "vllm>=0.4.0",
+    "vllm>=0.8.5,<0.9",
+    "torch>=2.6.0,<2.7",
+    "transformers>=4.51.1,<5.0",
 ]
 dev = [
     "pytest>=7.0.0",
@@ -28,4 +36,4 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["src*", "simulator*", "benchmarks*"]
+include = ["src*", "simulator*", "benchmarks*", "data*", "experiments*", "remote*"]

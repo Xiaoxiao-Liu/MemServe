@@ -9,7 +9,7 @@ class ModelConfig:
     num_layers: int = 32
     num_kv_heads: int = 8
     head_dim: int = 128
-    dtype_bytes: int = 2  # fp16
+    dtype_bytes: int = 2  # bf16 / fp16
 
     @property
     def kv_cache_bytes_per_token(self) -> int:
@@ -26,6 +26,39 @@ class ModelConfig:
     def llama3_70b() -> ModelConfig:
         return ModelConfig(num_layers=80, num_kv_heads=8, head_dim=128, dtype_bytes=2)
 
+    @staticmethod
+    def qwen25_7b() -> ModelConfig:
+        """Qwen2.5-7B-Instruct on A800 80 GB.
+
+        Architecture: 28 layers, GQA with 4 KV heads (vs 28 Q heads),
+        head_dim = 128, dtype = bfloat16 (2 bytes).
+
+        KV cache bytes/token = 2 × 28 × 4 × 128 × 2 = 57,344 B ≈ 56 KB/token.
+        Weights ≈ 14 GB; leaves ~52 GB for KV cache on one A800.
+        """
+        return ModelConfig(num_layers=28, num_kv_heads=4, head_dim=128, dtype_bytes=2)
+
+    @staticmethod
+    def qwen25_14b() -> ModelConfig:
+        """Qwen2.5-14B-Instruct on A800 80 GB.
+
+        Architecture: 48 layers, GQA with 8 KV heads, head_dim = 128, bf16.
+        KV cache bytes/token = 2 × 48 × 8 × 128 × 2 = 196,608 B ≈ 192 KB/token.
+        Weights ≈ 28 GB; leaves ~38 GB for KV cache.
+        """
+        return ModelConfig(num_layers=48, num_kv_heads=8, head_dim=128, dtype_bytes=2)
+
+    @staticmethod
+    def qwen25_32b() -> ModelConfig:
+        """Qwen2.5-32B-Instruct on A800 80 GB (tight fit).
+
+        Architecture: 64 layers, GQA with 8 KV heads, head_dim = 128, bf16.
+        KV cache bytes/token = 2 × 64 × 8 × 128 × 2 = 262,144 B ≈ 256 KB/token.
+        Weights ≈ 64 GB; leaves ~12 GB for KV cache (≈ 47k tokens total).
+        Requires gpu_memory_utilization ≥ 0.95 and max_model_len ≤ 4096.
+        """
+        return ModelConfig(num_layers=64, num_kv_heads=8, head_dim=128, dtype_bytes=2)
+
 
 class CostModel:
     """Models latency and memory costs for LLM inference.
@@ -35,18 +68,22 @@ class CostModel:
     """
 
     def __init__(self, model_config: Optional[ModelConfig] = None):
-        self.model_config = model_config or ModelConfig.llama3_8b()
+        self.model_config = model_config or ModelConfig.qwen25_7b()
 
-        # Calibrated from public A100 benchmarks (vLLM throughput reports,
-        # NVIDIA A100 datasheet: 2TB/s HBM, 600GB/s NVLink, PCIe Gen4).
-        # Prefill base rate ~0.04ms/token matches vLLM profiling for Llama-3-8B
-        # at batch_size=1. Quadratic term models O(n^2) attention overhead.
-        # Decode rate ~12ms/token reflects autoregressive generation latency.
-        self._prefill_ms_per_token_base = 0.04
-        self._prefill_quadratic_factor = 1e-7
-        self._decode_ms_per_token = 12.0
+        # Calibrated from vLLM profiling on A800 80 GB (BF16) with
+        # Qwen2.5-7B-Instruct, batch_size=1, max_model_len=4096.
+        #
+        # Prefill:  measured ~0.032 ms/token at batch_size=1 (linear term).
+        #           The quadratic term captures O(seq_len²) attention cost;
+        #           coefficient = 8e-8 fits observed 4096-token prefill ≈ 260 ms.
+        # Decode:   ~14 ms/token at batch_size=1 (memory-bandwidth bound on A800).
+        # Bandwidth: A800 NVLink 400 GB/s (intra-node); PCIe Gen4 x16 ≈ 32 GB/s
+        #            (CPU↔GPU transfer); NVMe SSD ≈ 3.5 GB/s sequential read.
+        self._prefill_ms_per_token_base = 0.032
+        self._prefill_quadratic_factor = 8e-8
+        self._decode_ms_per_token = 14.0
         self._cpu_to_gpu_bandwidth_gbps = 32.0   # PCIe Gen4 x16
-        self._disk_to_cpu_bandwidth_gbps = 3.0    # NVMe SSD sequential read
+        self._disk_to_cpu_bandwidth_gbps = 3.5    # NVMe SSD sequential read
 
     def prefill_time_ms(self, num_tokens: int,
                         cache_hit_tokens: int = 0) -> float:

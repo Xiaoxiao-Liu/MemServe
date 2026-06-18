@@ -113,3 +113,36 @@ The simulator (`simulator/`) replicates this data flow without real GPU hardware
 - Models prefill/decode latency as a function of sequence length
 - Supports configurable cluster sizes, model configs, and workload patterns
 - Outputs the same metrics as the real system for apples-to-apples comparison
+
+## Serving Layer
+
+The serving stack (`src/serving/`) provides a FastAPI-based OpenAI-compatible API
+that wires together all MemServe components into a single deployment:
+
+- **`api_server.py`**: `/v1/chat/completions` endpoint with full routing → admission
+  → generation → cache update pipeline. Supports both `messages` (chat format) and
+  `prompt` (pre-formatted Qwen chat template) input. Returns `cache_info` with
+  routing decisions and timing breakdown.
+- **`vllm_backend.py`**: Per-instance vLLM wrapper with two modes:
+  - `simulate=True`: CostModel formula-based latency (no GPU, for tests/CI)
+  - `simulate=False`: Real `AsyncLLMEngine` with streaming TTFT measurement
+
+Additional endpoints: `/health`, `/metrics`, `/instances`.
+
+## Remote Architecture (Exp4)
+
+For end-to-end validation, Exp4 splits the system into a GPU server and a
+lightweight client:
+
+```
+GPU host                          Client (no GPU)
+─────────                         ──────────────
+remote/server/start_server.py     remote/client/run_exp4.py
+  └→ create_app() (MemServe)        └→ HttpxMemServeClient
+     └→ VLLMBackend (real vLLM)         └→ POST /v1/chat/completions
+```
+
+The client reads the hospital dataset, constructs Qwen chat prompts locally,
+and sends them via HTTP. The server routes, caches, and generates via the
+full MemServe stack. This proves that cache affinity and latency benefits
+survive the network boundary.

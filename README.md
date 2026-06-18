@@ -1,105 +1,203 @@
 # MemServe: Memory-Aware Distributed LLM Serving System
 
-A prefix-aware distributed scheduling system for LLM inference, optimized for **long-context** and **persistent memory** workloads.
+A prefix-aware distributed scheduling system for LLM inference, optimised for
+**long-context** and **persistent-memory** workloads.
+
+---
 
 ## Motivation
 
-This project originated from a real observation during the SRIBD platform deployment, where I served a Qwen-32B model via vLLM to 200+ daily users. In production, I noticed that many users repeatedly queried the same documents, and multi-turn conversations carried increasingly long context histories. This meant expensive prefill computations were being redundantly repeated across requests — a problem that would only grow worse at larger scale with longer contexts.
+| Mechanism | What it does |
+|-----------|-------------|
+| **Prefix-Aware Router** | Routes requests to the instance that already caches the longest matching prefix (radix-tree index), avoiding redundant prefill. |
+| **Tiered KV Cache** | Manages cache across GPU → CPU → Disk; offloads cold sessions to cheaper tiers rather than evicting them entirely. |
+| **Cost-Aware Eviction** | Use **recomputation cost** (proportional to prefix length), not recency alone — protecting long, expensive prefixes from being discarded. |
 
-That observation motivated MemServe as an independent research project to systematically study and address this problem. The core insight is that long-context LLM serving has fundamentally different requirements from short-request serving:
+---
 
-- **Recomputation is expensive**: Evicting the KV Cache of a 128K-token document means ~30 seconds of redundant prefill on the next request.
-- **Sharing is common but ignored**: 100 users querying the same uploaded PDF should reuse one cached prefix, not compute it 100 times.
-- **Sessions outlive requests**: Multi-turn conversations and agent loops need KV Cache that persists across requests, with intelligent offloading when GPU memory is scarce.
+## Dataset
 
-MemServe addresses these gaps with three key components:
+Experiments use **2233 real consultation sessions** from local hospital.
 
-1. **Prefix-Aware Request Router** — routes incoming requests to the instance that already caches the longest matching prefix, avoiding redundant prefill.
-2. **Tiered KV Cache Store** — manages cache across GPU → CPU → Disk, keeping hot prefixes on GPU while offloading cold sessions to cheaper tiers.
-3. **Cost-Aware Scheduler** — makes eviction and preemption decisions based on the recomputation cost of each cached prefix, not just recency.
+| Column | Content |
+|--------|---------|
+| `session_time` | Timestamp |
+| `content` | Multi-turn dialogue (patient ↔ GPT triage assistant) |
+| `userId` | WeChat user identifier |
+| `his_dep_name` | Actual department visited (ground truth) |
+| `recommend_depart` | Departments recommended by the system + click feedback |
+| `mqzd` | Final diagnosis in HIS |
 
-## Architecture
+Key dataset statistics:
 
-```
-                    ┌─────────────────────────────┐
-                    │        API Server            │
-                    │   (OpenAI-compatible API)     │
-                    └──────────┬──────────────────┘
-                               │
-                    ┌──────────▼──────────────────┐
-                    │     Request Router           │
-                    │  ┌───────────────────────┐   │
-                    │  │   Prefix Tree Index    │   │
-                    │  │  (tracks which instance │   │
-                    │  │   caches which prefix)  │   │
-                    │  └───────────────────────┘   │
-                    │  ┌───────────────────────┐   │
-                    │  │   Routing Policies     │   │
-                    │  │  - prefix_affinity     │   │
-                    │  │  - session_sticky      │   │
-                    │  │  - cost_aware          │   │
-                    │  └───────────────────────┘   │
-                    └──┬─────────┬─────────┬──────┘
-                       │         │         │
-              ┌────────▼──┐ ┌───▼─────┐ ┌─▼────────┐
-              │ Instance 0│ │Instance 1│ │Instance 2│
-              │  (vLLM)   │ │  (vLLM)  │ │  (vLLM)  │
-              │           │ │          │ │          │
-              │ ┌───────┐ │ │┌───────┐ │ │┌───────┐ │
-              │ │Tiered  │ │ ││Tiered │ │ ││Tiered │ │
-              │ │Cache   │ │ ││Cache  │ │ ││Cache  │ │
-              │ │GPU→CPU │ │ ││GPU→CPU│ │ ││GPU→CPU│ │
-              │ │  →Disk │ │ ││ →Disk │ │ ││ →Disk │ │
-              │ └───────┘ │ │└───────┘ │ │└───────┘ │
-              └───────────┘ └──────────┘ └──────────┘
-```
+- **2 233 sessions**, **2 083 unique users**
+- **Average turns per session**: 3.7 (patient + assistant)
+- **Top departments**: 呼吸与危重症医学科 (241), 消化内科 (198), 普外科 (174)
+- **Prefix caching opportunity**: all sessions share the same system prompt
+  (≈ 130 tokens for Qwen2.5-7B) — eliminating this computation for every
+  request after the first one.
 
-## Key Design Decisions
+---
 
-| Decision | Choice | Why |
-|----------|--------|-----|
-| Prefix indexing | Radix tree | O(k) lookup for longest prefix match; space-efficient for shared prefixes |
-| Eviction policy | Cost-aware (not plain LRU) | Evicting a 128K-token cache costs 100x more to recompute than a 1K-token cache |
-| Tiered storage | GPU → CPU → Disk | CPU offload latency (~ms) << prefill recompute (~seconds) for long contexts |
-| Routing | Prefix-affinity with load balancing | Pure affinity creates hotspots; hybrid policy balances hit rate and load |
-| Session management | Explicit session API | Long-lived sessions need predictable lifecycle, not implicit cache heuristics |
+## Quick Start (Real GPU Experiments)
 
-## Target Scenarios
+### Requirements
 
-### 1. RAG + Long Document QA
-Multiple users query the same uploaded document. MemServe routes all queries to the instance caching that document's prefix, achieving near-100% cache hit rate.
+- 1 × NVIDIA A800 80 GB (or A100 80 GB)
+- Python 3.10+
+- CUDA 12.1+
 
-### 2. Persistent Multi-Turn Conversations
-User sessions span hours with growing conversation history. MemServe offloads inactive sessions to CPU/Disk and restores them on-demand, faster than recomputing prefill.
-
-### 3. Multi-Tenant Agent Platform
-Hundreds of agents share common system prompts and tool definitions. MemServe deduplicates shared prefix segments across agents while maintaining per-agent session state.
-
-## Quick Start
+### Install
 
 ```bash
-conda activate infra
-pip install -e .
-
-# Run simulator benchmark
-python -m benchmarks.bench_cache_hit_rate
-
-# Start serving (requires GPU + vLLM)
-python -m src.serving.api_server --num-instances 2 --model meta-llama/Llama-3-8B
+conda activate infra          # or your venv
+cd MemServe
+pip install -e .[serving]     # installs vllm + pandas + openpyxl
 ```
 
-## Evaluation
+### Run all experiments
 
-See [docs/evaluation.md](docs/evaluation.md) for full benchmark results.
+```bash
+# Default: Qwen/Qwen2.5-7B-Instruct, dataset auto-detected
+python -m experiments.run_all
 
-Key findings from simulation:
-- **Prefix-affinity routing** achieves 85%+ cache hit rate on shared-document workloads vs 12% for round-robin
-- **Tiered storage** reduces tail latency by 4.7x compared to evict-and-recompute for long-context sessions
-- **Cost-aware eviction** improves effective throughput by 2.1x over LRU under memory pressure
+# Custom model and dataset
+python -m experiments.run_all \
+    --model Qwen/Qwen2.5-14B-Instruct \
+    --data /path/to/原始数据.xlsx \
+    --results-dir experiments/results
 
-## Project Context
+# Run individual experiments
+python -m experiments.exp1_prefix_caching
+python -m experiments.exp2_multiturn_session
+python -m experiments.exp3_cost_eviction
 
-MemServe is a research prototype — the evaluation is simulator-based with calibrated latency and memory models derived from A100 GPU profiling data. The API layer (FastAPI + OpenAI-compatible endpoints) is built and ready for real vLLM backend integration. The next step would be deploying on a real multi-GPU cluster to validate the simulator's predictions against actual hardware behavior.
+# Run Exp4 (API integration) — requires a running MemServe server
+python -m experiments.run_all --exp4-only
+python -m experiments.run_all --with-exp4   # run Exp1-3, then Exp4
+```
+
+Results are saved to `experiments/results/`.
+
+### Run Exp4 remotely (client/server split)
+
+Exp4 supports separating the GPU server from the experiment client:
+
+```bash
+# On GPU host: start MemServe API server
+bash remote/server/start_server.sh --real
+
+# On client machine (no GPU needed):
+bash remote/setup.sh               # one-time venv setup
+source .venv-remote/bin/activate
+export MEMSERVE_API_URL=http://<gpu-host>:8000
+export MEMSERVE_DATA=/path/to/原始数据.xlsx
+python remote/client/run_exp4.py
+```
+
+See `remote/README.md` for detailed instructions.
+
+### Model selection for A800 80 GB
+
+| Model | Weights | KV cache room | Recommended? |
+|-------|---------|---------------|--------------|
+| Qwen2.5-7B-Instruct | ≈ 14 GB | ≈ 52 GB | **Yes — default** |
+| Qwen2.5-14B-Instruct | ≈ 28 GB | ≈ 38 GB | Yes |
+| Qwen2.5-32B-Instruct | ≈ 64 GB | ≈ 12 GB | Tight — set `max_model_len=2048` |
+
+Override via `experiments/config.py` or environment variable `MEMSERVE_MODEL`.
+
+---
+
+## Experiments
+
+### Exp 1 — System-Prompt Prefix Caching (TTFT)
+
+**Question:** How much does system-prompt caching reduce TTFT?
+
+All medical consultation sessions share a fixed system prompt (≈ 130 tokens).
+When `enable_prefix_caching=True`, vLLM computes the system-prompt KV cache
+once and reuses it for every subsequent request.
+
+Two conditions — same 100 requests each:
+
+| Condition | `enable_prefix_caching` | Expected TTFT |
+|-----------|------------------------|---------------|
+| no_cache  | False | Full prompt prefill every request |
+| with_cache | True | Only patient-message tokens need prefill after warmup |
+
+**Expected result**: TTFT drops by ≈ (system_prompt_tokens / total_tokens) × 100%.
+For a 130-token system prompt and a 250-token average prompt, expected ≈ 50% reduction.
+
+---
+
+### Exp 2 — Multi-Turn Session Prefix Caching
+
+**Question:** How does TTFT evolve across turns of the same session?
+
+50 sessions with ≥ 2 patient messages are replayed turn by turn on the same
+engine. With prefix caching, turn k+1 reuses the KV cache of turns 1..k.
+
+| Turn | no_cache TTFT | with_cache TTFT |
+|------|---------------|-----------------|
+| 0 (first) | baseline | baseline |
+| 1 | 1.5× baseline | ≈ same as turn 0 |
+| 2 | 2× baseline | ≈ same as turn 0 |
+| … | grows linearly | stays flat |
+
+---
+
+### Exp 3 — Cost-Aware vs LRU Eviction
+
+**Question:** Which eviction policy preserves more value when GPU KV cache is full?
+
+Step 1 profiles the real prefill ms/token on the A800 (replaces the formula
+in CostModel with a measured coefficient). Steps 2-3 simulate 200 sessions
+through MemServe's prefix tree under a constrained cache budget, comparing:
+
+| Policy | GPU-only | GPU + CPU tier |
+|--------|----------|----------------|
+| LRU | baseline | baseline |
+| Cost-Aware | better hit rate | best |
+
+Cost-aware eviction is expected to save ≈ 2× more aggregate prefill time than
+LRU under moderate memory pressure, by retaining long (expensive) prefixes
+and evicting short (cheap) ones.
+
+---
+
+### Exp 4 — End-to-End API Integration
+
+**Question:** Does the full MemServe serving stack preserve measurable cache
+affinity when driven over HTTP from a remote client?
+
+Architecture:
+
+```
+GPU host (server)                 Remote machine (client, no GPU)
+─────────────────                 ──────────────────────────────
+remote/server/start_server.py ← HTTP ← remote/client/run_exp4.py
+(MemServe API + vLLM)             (httpx → /v1/chat/completions)
+```
+
+Four phases:
+
+| Phase | Protocol |
+|-------|----------|
+| 0 — Health | `/health` check: server reachable, model loaded |
+| 1 — Single-turn | 50 requests (+ warmup): system-prompt prefix reuse across requests |
+| 2 — Multi-turn | 20 sessions replayed turn by turn with `session_id` affinity |
+| 3 — Server metrics | `/metrics` and `/instances` snapshot |
+
+The client measures end-to-end latency (network + queue + inference); the
+server returns `cache_info` with routing decisions and server-side
+prefill/decode breakdown.
+
+**Expected result**: Phase 1 shows growing cache hit rate after warmup;
+Phase 2 shows stable or decreasing client latency as turns progress
+(session-affinity routing reuses cached context).
+
+---
 
 ## License
 

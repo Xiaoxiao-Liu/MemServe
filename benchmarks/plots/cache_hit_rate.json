@@ -1,38 +1,38 @@
 {
   "round_robin": {
-    "cache_hit_rate_token": 0.0,
-    "cache_hit_rate_request": 0.0,
-    "latency_p50": 4018.77,
+    "cache_hit_rate_token": 0.2323,
+    "cache_hit_rate_request": 0.2333,
+    "latency_p50": 3817.74,
     "latency_p99": 4318.58,
-    "ttft_p50": 946.77,
+    "ttft_p50": 745.74,
     "ttft_p99": 1246.58,
     "load_balance_cv": 0.0133
   },
   "prefix_affinity": {
-    "cache_hit_rate_token": 0.0332,
-    "cache_hit_rate_request": 0.0333,
-    "latency_p50": 4018.77,
-    "latency_p99": 4318.58,
-    "ttft_p50": 946.77,
-    "ttft_p99": 1246.58,
+    "cache_hit_rate_token": 0.9623,
+    "cache_hit_rate_request": 0.9667,
+    "latency_p50": 3076.32,
+    "latency_p99": 4220.78,
+    "ttft_p50": 4.32,
+    "ttft_p99": 1148.78,
     "load_balance_cv": 0.0
   },
   "load_aware": {
-    "cache_hit_rate_token": 0.0332,
-    "cache_hit_rate_request": 0.0333,
-    "latency_p50": 4018.77,
-    "latency_p99": 4318.58,
-    "ttft_p50": 946.77,
-    "ttft_p99": 1246.58,
+    "cache_hit_rate_token": 0.9623,
+    "cache_hit_rate_request": 0.9667,
+    "latency_p50": 3076.32,
+    "latency_p99": 4220.78,
+    "ttft_p50": 4.32,
+    "ttft_p99": 1148.78,
     "load_balance_cv": 0.0
   },
   "hybrid": {
-    "cache_hit_rate_token": 0.0332,
-    "cache_hit_rate_request": 0.0333,
-    "latency_p50": 4018.77,
-    "latency_p99": 4318.58,
-    "ttft_p50": 946.77,
-    "ttft_p99": 1246.58,
+    "cache_hit_rate_token": 0.9623,
+    "cache_hit_rate_request": 0.9667,
+    "latency_p50": 3076.32,
+    "latency_p99": 4220.78,
+    "ttft_p50": 4.32,
+    "ttft_p99": 1148.78,
     "load_balance_cv": 0.0
   }
 }

@@ -1,0 +1,364 @@
+{
+  "experiment": "exp4_api_integration",
+  "config": {
+    "api_url": "http://127.0.0.1:18000",
+    "num_single_turn": 5,
+    "warmup_single_turn": 2,
+    "num_multiturn_sessions": 3,
+    "max_tokens": 8
+  },
+  "phases": {
+    "health": {
+      "status": "ok",
+      "instances": 1,
+      "active_requests": 0,
+      "simulate": true
+    },
+    "single_turn": {
+      "records": [
+        {
+          "phase": "single_turn",
+          "request_idx": 0,
+          "client_latency_ms": 117.99,
+          "server_prefill_ms": 0.45,
+          "server_total_ms": 112.45,
+          "cache_hit_tokens": 60,
+          "cache_hit_rate": 0.8108,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 295,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "single_turn",
+          "request_idx": 1,
+          "client_latency_ms": 116.12,
+          "server_prefill_ms": 0.42,
+          "server_total_ms": 112.42,
+          "cache_hit_tokens": 60,
+          "cache_hit_rate": 0.8219,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 290,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "single_turn",
+          "request_idx": 2,
+          "client_latency_ms": 116.58,
+          "server_prefill_ms": 0.35,
+          "server_total_ms": 112.35,
+          "cache_hit_tokens": 61,
+          "cache_hit_rate": 0.8472,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 287,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "single_turn",
+          "request_idx": 3,
+          "client_latency_ms": 116.69,
+          "server_prefill_ms": 0.35,
+          "server_total_ms": 112.35,
+          "cache_hit_tokens": 61,
+          "cache_hit_rate": 0.8472,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 285,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "single_turn",
+          "request_idx": 4,
+          "client_latency_ms": 118.0,
+          "server_prefill_ms": 0.45,
+          "server_total_ms": 112.45,
+          "cache_hit_tokens": 61,
+          "cache_hit_rate": 0.8133,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 297,
+          "completion_tokens": 8
+        }
+      ],
+      "client_latency_ms": {
+        "mean": 117.08,
+        "p50": 116.69,
+        "p95": 118.0,
+        "n": 5
+      },
+      "cache_hit_rate": {
+        "mean": 0.83,
+        "p50": 0.82,
+        "p95": 0.85,
+        "n": 5
+      },
+      "server_prefill_ms": {
+        "mean": 0.4,
+        "p50": 0.42,
+        "p95": 0.45,
+        "n": 5
+      }
+    },
+    "multiturn": {
+      "num_sessions": 3,
+      "by_turn": {
+        "0": {
+          "client_latency_ms": {
+            "mean": 115.5,
+            "p50": 115.71,
+            "p95": 115.76,
+            "n": 3
+          },
+          "cache_hit_rate": {
+            "mean": 1.0,
+            "p50": 1.0,
+            "p95": 1.0,
+            "n": 3
+          },
+          "n_samples": 3
+        },
+        "1": {
+          "client_latency_ms": {
+            "mean": 116.36,
+            "p50": 116.37,
+            "p95": 116.55,
+            "n": 3
+          },
+          "cache_hit_rate": {
+            "mean": 0.74,
+            "p50": 0.73,
+            "p95": 0.75,
+            "n": 3
+          },
+          "n_samples": 3
+        },
+        "2": {
+          "client_latency_ms": {
+            "mean": 116.33,
+            "p50": 116.12,
+            "p95": 116.8,
+            "n": 3
+          },
+          "cache_hit_rate": {
+            "mean": 0.79,
+            "p50": 0.8,
+            "p95": 0.8,
+            "n": 3
+          },
+          "n_samples": 3
+        }
+      },
+      "records": [
+        {
+          "phase": "multiturn",
+          "session_id": "session_00000",
+          "session_idx": 0,
+          "turn_idx": 0,
+          "client_latency_ms": 115.76,
+          "server_prefill_ms": 0.0,
+          "server_total_ms": 112.0,
+          "cache_hit_tokens": 75,
+          "cache_hit_rate": 1.0,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 299,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "multiturn",
+          "session_id": "session_00000",
+          "session_idx": 0,
+          "turn_idx": 1,
+          "client_latency_ms": 116.13,
+          "server_prefill_ms": 0.77,
+          "server_total_ms": 112.77,
+          "cache_hit_tokens": 74,
+          "cache_hit_rate": 0.7551,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 392,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "multiturn",
+          "session_id": "session_00000",
+          "session_idx": 0,
+          "turn_idx": 2,
+          "client_latency_ms": 116.12,
+          "server_prefill_ms": 0.77,
+          "server_total_ms": 112.77,
+          "cache_hit_tokens": 98,
+          "cache_hit_rate": 0.8033,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 488,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "multiturn",
+          "session_id": "session_00002",
+          "session_idx": 1,
+          "turn_idx": 0,
+          "client_latency_ms": 115.04,
+          "server_prefill_ms": 0.0,
+          "server_total_ms": 112.0,
+          "cache_hit_tokens": 74,
+          "cache_hit_rate": 1.0,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 295,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "multiturn",
+          "session_id": "session_00002",
+          "session_idx": 1,
+          "turn_idx": 1,
+          "client_latency_ms": 116.57,
+          "server_prefill_ms": 0.86,
+          "server_total_ms": 112.86,
+          "cache_hit_tokens": 73,
+          "cache_hit_rate": 0.73,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 399,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "multiturn",
+          "session_id": "session_00002",
+          "session_idx": 1,
+          "turn_idx": 2,
+          "client_latency_ms": 116.88,
+          "server_prefill_ms": 0.8,
+          "server_total_ms": 112.8,
+          "cache_hit_tokens": 99,
+          "cache_hit_rate": 0.7984,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 493,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "multiturn",
+          "session_id": "session_00003",
+          "session_idx": 2,
+          "turn_idx": 0,
+          "client_latency_ms": 115.71,
+          "server_prefill_ms": 0.0,
+          "server_total_ms": 112.0,
+          "cache_hit_tokens": 73,
+          "cache_hit_rate": 1.0,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 290,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "multiturn",
+          "session_id": "session_00003",
+          "session_idx": 2,
+          "turn_idx": 1,
+          "client_latency_ms": 116.37,
+          "server_prefill_ms": 0.9,
+          "server_total_ms": 112.9,
+          "cache_hit_tokens": 72,
+          "cache_hit_rate": 0.72,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 399,
+          "completion_tokens": 8
+        },
+        {
+          "phase": "multiturn",
+          "session_id": "session_00003",
+          "session_idx": 2,
+          "turn_idx": 2,
+          "client_latency_ms": 115.98,
+          "server_prefill_ms": 0.9,
+          "server_total_ms": 112.9,
+          "cache_hit_tokens": 99,
+          "cache_hit_rate": 0.7795,
+          "routed_instance": 0,
+          "routing_reason": "hybrid_alpha=0.7",
+          "prompt_chars": 506,
+          "completion_tokens": 8
+        }
+      ]
+    },
+    "server_metrics": {
+      "metrics": {
+        "total_requests": 16,
+        "rejected_requests": 0,
+        "total_prompt_tokens": 1406,
+        "total_output_tokens": 128,
+        "overall_cache_hit_rate": 0.7824,
+        "request_level_hit_rate": 0.9375,
+        "load_balance_cv": 0.0,
+        "latency": {
+          "count": 16,
+          "mean": 113.35,
+          "p50": 113.26,
+          "p95": 115.29,
+          "p99": 115.29
+        },
+        "ttft": {
+          "count": 16,
+          "mean": 113.35,
+          "p50": 113.27,
+          "p95": 115.3,
+          "p99": 115.3
+        },
+        "tpot": {
+          "count": 0,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "queue_time": {
+          "count": 16,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "per_instance_requests": {
+          "0": 16
+        }
+      }
+    },
+    "server_instances": {
+      "0": {
+        "active_requests": 0,
+        "gpu_free_bytes": 85899345920,
+        "simulate": true,
+        "tier_utilization": {
+          "gpu": 0.0,
+          "cpu": 0.0,
+          "disk": 0.0
+        }
+      }
+    }
+  },
+  "prefix_analysis": {
+    "total_sessions": 12,
+    "total_requests": 32,
+    "system_prompt_tokens_estimate": 129,
+    "avg_prompt_tokens_estimate": 271,
+    "system_prompt_cache_hit_rate_upper_bound": 0.476,
+    "multi_turn_sessions": 9,
+    "multi_turn_session_fraction": 0.75,
+    "note": "System prompt caching alone can eliminate ~48% of prefill tokens for all requests. Multi-turn sessions additionally benefit from growing within-session prefix."
+  },
+  "summary": {
+    "server_simulate": true,
+    "single_turn_client_latency_p50_ms": 116.69,
+    "single_turn_mean_cache_hit_rate": 0.83,
+    "multiturn_turn0_client_latency_p50_ms": 115.71,
+    "multiturn_last_turn_client_latency_p50_ms": 116.12,
+    "multiturn_last_turn_mean_cache_hit_rate": 0.79
+  }
+}
